@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>라오어 밸류 리밸런싱</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Sans+KR:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #1e2430;
+    --accent: #00e5a0;
+    --accent2: #0088ff;
+    --danger: #ff4060;
+    --warn: #ffb800;
+    --text: #e8eaf0;
+    --text2: #7a8399;
+    --text3: #4a5168;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+
+  .logo-sub {
+    font-size: 13px;
+    color: var(--text2);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding-bottom: 6px;
+  }
+
+  .header-right {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  .date-label {
+    font-size: 12px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  #current-date {
+    font-size: 14px;
+    color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Section layout */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 700px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .logo { font-size: 36px; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* Form inputs */
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  input, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 12px;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,229,160,0.08);
+  }
+
+  input::placeholder { color: var(--text3); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 6px;
+    border: none;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover { background: #00ffb3; transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid rgba(255,64,96,0.3);
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .btn-danger:hover { background: rgba(255,64,96,0.1); }
+
+  .btn-sm {
+    padding: 7px 14px;
+    font-size: 12px;
+  }
+
+  /* Asset table */
+  .asset-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .asset-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .asset-table td {
+    padding: 12px 12px;
+    border-bottom: 1px solid rgba(30,36,48,0.5);
+    vertical-align: middle;
+  }
+
+  .asset-table tr:last-child td { border-bottom: none; }
+
+  .asset-table tr:hover td { background: rgba(0,229,160,0.02); }
+
+  .ticker-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--accent);
+    background: rgba(0,229,160,0.08);
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* Value display */
+  .big-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .big-label {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .change-up { color: var(--accent); }
+  .change-down { color: var(--danger); }
+  .change-neutral { color: var(--text2); }
+
+  /* Price status */
+  .price-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+
+  .status-live { background: rgba(0,229,160,0.1); color: var(--accent); }
+  .status-manual { background: rgba(255,184,0,0.1); color: var(--warn); }
+  .status-error { background: rgba(255,64,96,0.1); color: var(--danger); }
+
+  /* Progress bar */
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.5s ease;
+  }
+
+  /* Result section */
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .result-card.highlight {
+    border-color: rgba(0,229,160,0.3);
+    background: linear-gradient(135deg, rgba(0,229,160,0.03), transparent);
+  }
+
+  .action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: var(--surface2);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .action-buy {
+    border-left: 3px solid var(--accent);
+  }
+
+  .action-sell {
+    border-left: 3px solid var(--danger);
+  }
+
+  .action-hold {
+    border-left: 3px solid var(--text3);
+  }
+
+  .action-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .label-buy { color: var(--accent); }
+  .label-sell { color: var(--danger); }
+  .label-hold { color: var(--text3); }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    background: var(--surface2);
+    padding: 4px;
+    border-radius: 8px;
+    width: fit-content;
+  }
+
+  .tab {
+    padding: 8px 20px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  /* Alert */
+  .alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+
+  .alert-info {
+    background: rgba(0,136,255,0.08);
+    border: 1px solid rgba(0,136,255,0.2);
+    color: #5bb3ff;
+  }
+
+  .alert-warn {
+    background: rgba(255,184,0,0.08);
+    border: 1px solid rgba(255,184,0,0.2);
+    color: var(--warn);
+  }
+
+  /* Spinning loader */
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(0,229,160,0.2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Pulse dot */
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .section-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 24px 0;
+  }
+
+  .flex { display: flex; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .gap-8 { gap: 8px; }
+  .gap-12 { gap: 12px; }
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .mb-0 { margin-bottom: 0; }
+
+  .text-sm { font-size: 12px; }
+  .text-xs { font-size: 11px; }
+  .text-muted { color: var(--text2); }
+  .text-faint { color: var(--text3); }
+  .text-accent { color: var(--accent); }
+  .text-danger { color: var(--danger); }
+  .text-warn { color: var(--warn); }
+
+  /* Tooltip */
+  [data-tip] { position: relative; cursor: help; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e2430;
+    color: var(--text);
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    border: 1px solid var(--border);
+    z-index: 100;
+    pointer-events: none;
+  }
+
+  .hidden { display: none !important; }
+
+  input[type="number"]::-webkit-inner-spin-button { opacity: 0.3; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <div class="logo">VALUE REBAL</div>
+      <div class="logo-sub">라오어 밸류 리밸런싱 시스템</div>
+    </div>
+    <div class="header-right">
+      <div class="date-label">LAST UPDATED</div>
+      <div id="current-date">—</div>
+    </div>
+  </header>
+
+  <!-- Step 1: 기본 설정 -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-title">⚙ 기본 설정</div>
+    <div class="grid-3">
+      <div>
+        <label>총 투자 원금 (USD)</label>
+        <input type="number" id="principal" placeholder="10000" value="10000" min="0">
+      </div>
+      <div>
+        <label data-tip="연 목표 수익률. 밸류 계산의 기준이 됩니다.">연 목표 수익률 (%)</label>
+        <input type="number" id="annual-return" placeholder="15" value="15" step="0.1" min="0">
+      </div>
+      <div>
+        <label data-tip="투자 시작 후 현재까지 경과한 개월 수">투자 경과 기간 (개월)</label>
+        <input type="number" id="months-elapsed" placeholder="12" value="12" min="0">
+      </div>
+    </div>
+    <div class="grid-3">
+      <div>
+        <label>현재 총 평가액 (USD)</label>
+        <input type="number" id="current-total" placeholder="11500" value="11500" min="0">
+      </div>
+      <div>
+        <label data-tip="매월 추가 투입 금액 (없으면 0)">월 추가 납입액 (USD)</label>
+        <input type="number" id="monthly-add" placeholder="0" value="0" min="0">
+      </div>
+      <div>
+        <label>리밸런싱 기준 이격도 (%)</label>
+        <input type="number" id="deviation-threshold" placeholder="20" value="20" step="1" min="1">
+      </div>
+    </div>
+    <div class="alert alert-info" style="margin-bottom:0;">
+      💡 <b>밸류</b> = 원금 × (1 + 목표 수익률)^(경과 기간/12) — 현재 평가액이 밸류보다 낮으면 <b>매수</b>, 높으면 <b>매도</b>
+    </div>
+  </div>
+
+  <!-- Step 2: 자산 목록 -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="flex-between" style="margin-bottom:16px;">
+      <div class="card-title" style="margin-bottom:0;">📊 포트폴리오 자산</div>
+      <div class="flex gap-8">
+        <button class="btn btn-secondary btn-sm" onclick="fetchAllPrices()">
+          <span id="fetch-spinner" class="spinner hidden"></span>
+          <span id="fetch-icon">⟳</span> 주가 새로고침
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="openAddAsset()">+ 자산 추가</button>
+      </div>
+    </div>
+
+    <!-- Add asset form -->
+    <div id="add-asset-form" class="hidden" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px;">
+      <div class="grid-3">
+        <div>
+          <label>티커 (예: QQQ)</label>
+          <input type="text" id="new-ticker" placeholder="QQQ" style="text-transform:uppercase;" class="mb-0">
+        </div>
+        <div>
+          <label>보유 수량 (주)</label>
+          <input type="number" id="new-shares" placeholder="10" min="0" step="0.001" class="mb-0">
+        </div>
+        <div>
+          <label>목표 비중 (%)</label>
+          <input type="number" id="new-weight" placeholder="50" min="0" max="100" class="mb-0">
+        </div>
+      </div>
+      <div style="margin-top:12px;" class="flex gap-8">
+        <button class="btn btn-primary btn-sm" onclick="addAsset()">추가</button>
+        <button class="btn btn-secondary btn-sm" onclick="closeAddAsset()">취소</button>
+      </div>
+    </div>
+
+    <div id="no-assets" class="alert alert-warn">자산을 추가해 주세요. 기본 예시: QQQ 50% + SPY 50%</div>
+
+    <table class="asset-table" id="asset-table">
+      <thead>
+        <tr>
+          <th>티커</th>
+          <th>보유 수량</th>
+          <th>현재가</th>
+          <th>평가액</th>
+          <th>목표 비중</th>
+          <th>현재 비중</th>
+          <th>괴리</th>
+          <th>상태</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="asset-tbody"></tbody>
+    </table>
+
+    <div id="weight-warning" class="hidden alert alert-warn" style="margin-top:12px;margin-bottom:0;">
+      ⚠ 목표 비중 합계가 100%가 아닙니다. 현재: <span id="weight-sum">0</span>%
+    </div>
+  </div>
+
+  <!-- Step 3: 밸류 계산 & 리밸런싱 결과 -->
+  <div class="result-card highlight" id="result-section">
+    <div class="card-title">📈 밸류 분석 & 리밸런싱 지시</div>
+
+    <div class="grid-3" style="margin-bottom:24px;">
+      <div>
+        <div class="big-label">목표 밸류</div>
+        <div class="big-value text-accent" id="res-target-value">—</div>
+        <div class="text-xs text-faint mt-8">원금 × (1+r)^t</div>
+      </div>
+      <div>
+        <div class="big-label">현재 평가액</div>
+        <div class="big-value" id="res-current-value">—</div>
+        <div class="text-xs text-faint mt-8">보유 자산 기준</div>
+      </div>
+      <div>
+        <div class="big-label">밸류 갭</div>
+        <div class="big-value" id="res-value-gap">—</div>
+        <div class="text-xs text-faint mt-8" id="res-gap-label">—</div>
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <div class="flex-between" style="margin-bottom:16px;">
+      <div class="card-title" style="margin-bottom:0;">🎯 리밸런싱 지시</div>
+      <div id="rebal-status" class="price-status status-live">
+        <div class="dot"></div> 계산 중
+      </div>
+    </div>
+
+    <div id="rebal-actions">
+      <div class="text-muted text-sm" style="text-align:center;padding:20px;">자산과 설정을 입력하면 리밸런싱 지시가 표시됩니다.</div>
+    </div>
+
+    <div class="section-divider"></div>
+
+    <div class="grid-2">
+      <div style="background:var(--surface2);border-radius:8px;padding:16px;">
+        <div class="big-label" style="margin-bottom:8px;">밸류 진행률</div>
+        <div class="flex-between">
+          <span class="mono text-sm" id="value-progress-pct">0%</span>
+          <span class="text-xs text-faint" id="value-progress-label">목표 대비</span>
+        </div>
+        <div class="progress-bar" style="margin-top:8px;height:6px;">
+          <div class="progress-fill" id="value-progress-bar" style="width:0%"></div>
+        </div>
+      </div>
+      <div style="background:var(--surface2);border-radius:8px;padding:16px;">
+        <div class="big-label" style="margin-bottom:8px;">예상 달성 기간</div>
+        <div class="mono text-sm" id="eta-value">—</div>
+        <div class="text-xs text-faint mt-8" id="eta-label">목표 수익률 유지 시</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History log -->
+  <div class="card" style="margin-top:16px;">
+    <div class="flex-between" style="margin-bottom:16px;">
+      <div class="card-title" style="margin-bottom:0;">📋 리밸런싱 기록</div>
+      <button class="btn btn-secondary btn-sm" onclick="saveLog()">현재 상태 저장</button>
+    </div>
+    <div id="log-list">
+      <div class="text-faint text-sm" style="text-align:center;padding:20px;">저장된 기록이 없습니다.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────
+let assets = JSON.parse(localStorage.getItem('vr_assets') || '[]');
+let logs = JSON.parse(localStorage.getItem('vr_logs') || '[]');
+let prices = {};
+
+// ─── Init ────────────────────────────────────────────────
+function init() {
+  document.getElementById('current-date').textContent = new Date().toLocaleString('ko-KR');
+
+  // Load saved settings
+  const s = JSON.parse(localStorage.getItem('vr_settings') || '{}');
+  if (s.principal) document.getElementById('principal').value = s.principal;
+  if (s.annualReturn) document.getElementById('annual-return').value = s.annualReturn;
+  if (s.months) document.getElementById('months-elapsed').value = s.months;
+  if (s.currentTotal) document.getElementById('current-total').value = s.currentTotal;
+  if (s.monthlyAdd) document.getElementById('monthly-add').value = s.monthlyAdd;
+  if (s.deviation) document.getElementById('deviation-threshold').value = s.deviation;
+
+  // Load default assets if none
+  if (assets.length === 0) {
+    assets = [
+      { ticker: 'QQQ', shares: 10, targetWeight: 50, price: null, status: 'manual' },
+      { ticker: 'SPY', shares: 15, targetWeight: 50, price: null, status: 'manual' },
+    ];
+  }
+
+  renderAssets();
+  renderLogs();
+
+  // Auto fetch
+  if (assets.length > 0) fetchAllPrices();
+
+  // Auto recalculate on input change
+  document.querySelectorAll('input').forEach(el => {
+    el.addEventListener('input', () => { saveSettings(); calculate(); });
+  });
+}
+
+// ─── Asset Management ────────────────────────────────────
+function openAddAsset() {
+  document.getElementById('add-asset-form').classList.remove('hidden');
+  document.getElementById('new-ticker').focus();
+}
+function closeAddAsset() {
+  document.getElementById('add-asset-form').classList.add('hidden');
+  document.getElementById('new-ticker').value = '';
+  document.getElementById('new-shares').value = '';
+  document.getElementById('new-weight').value = '';
+}
+
+function addAsset() {
+  const ticker = document.getElementById('new-ticker').value.trim().toUpperCase();
+  const shares = parseFloat(document.getElementById('new-shares').value);
+  const weight = parseFloat(document.getElementById('new-weight').value);
+
+  if (!ticker) return alert('티커를 입력하세요.');
+  if (isNaN(shares) || shares < 0) return alert('보유 수량을 입력하세요.');
+  if (isNaN(weight) || weight <= 0) return alert('목표 비중을 입력하세요.');
+  if (assets.find(a => a.ticker === ticker)) return alert('이미 추가된 티커입니다.');
+
+  assets.push({ ticker, shares, targetWeight: weight, price: null, status: 'manual' });
+  saveAssets();
+  renderAssets();
+  closeAddAsset();
+  fetchPrice(assets[assets.length - 1]);
+}
+
+function removeAsset(idx) {
+  if (!confirm(`${assets[idx].ticker}를 삭제하시겠습니까?`)) return;
+  assets.splice(idx, 1);
+  saveAssets();
+  renderAssets();
+  calculate();
+}
+
+function updateShares(idx, val) {
+  assets[idx].shares = parseFloat(val) || 0;
+  saveAssets();
+  calculate();
+}
+
+function updateWeight(idx, val) {
+  assets[idx].targetWeight = parseFloat(val) || 0;
+  saveAssets();
+  renderAssets();
+  calculate();
+}
+
+function renderAssets() {
+  const tbody = document.getElementById('asset-tbody');
+  const noAssets = document.getElementById('no-assets');
+  const table = document.getElementById('asset-table');
+
+  if (assets.length === 0) {
+    noAssets.classList.remove('hidden');
+    table.classList.add('hidden');
+    calculate();
+    return;
+  }
+
+  noAssets.classList.add('hidden');
+  table.classList.remove('hidden');
+
+  const totalValue = getTotalValue();
+
+  tbody.innerHTML = assets.map((a, i) => {
+    const val = (a.price || 0) * a.shares;
+    const currentWeight = totalValue > 0 ? (val / totalValue * 100) : 0;
+    const diff = currentWeight - a.targetWeight;
+    const diffStr = diff >= 0 ? `+${diff.toFixed(1)}%` : `${diff.toFixed(1)}%`;
+    const diffClass = Math.abs(diff) < 3 ? 'text-muted' : (diff > 0 ? 'change-down' : 'change-up');
+
+    const statusBadge = a.status === 'live'
+      ? `<span class="price-status status-live"><div class="dot"></div> 실시간</span>`
+      : a.status === 'error'
+      ? `<span class="price-status status-error">오류</span>`
+      : `<span class="price-status status-manual">수동</span>`;
+
+    return `
+      <tr>
+        <td><span class="ticker-badge">${a.ticker}</span></td>
+        <td><input type="number" value="${a.shares}" min="0" step="0.001"
+          style="width:90px;margin-bottom:0;padding:6px 8px;font-size:13px;"
+          onchange="updateShares(${i}, this.value)"></td>
+        <td class="mono">${a.price ? '$' + a.price.toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2}) : '—'}</td>
+        <td class="mono">${a.price ? '$' + val.toLocaleString('en-US', {minimumFractionDigits:0,maximumFractionDigits:0}) : '—'}</td>
+        <td><input type="number" value="${a.targetWeight}" min="0" max="100" step="1"
+          style="width:70px;margin-bottom:0;padding:6px 8px;font-size:13px;"
+          onchange="updateWeight(${i}, this.value)"></td>
+        <td class="mono">${a.price ? currentWeight.toFixed(1) + '%' : '—'}</td>
+        <td class="mono ${diffClass}">${a.price ? diffStr : '—'}</td>
+        <td>${statusBadge}</td>
+        <td><button class="btn btn-danger" onclick="removeAsset(${i})">✕</button></td>
+      </tr>
+    `;
+  }).join('');
+
+  // Weight sum check
+  const sum = assets.reduce((s, a) => s + (a.targetWeight || 0), 0);
+  const warn = document.getElementById('weight-warning');
+  if (Math.abs(sum - 100) > 0.1) {
+    warn.classList.remove('hidden');
+    document.getElementById('weight-sum').textContent = sum.toFixed(1);
+  } else {
+    warn.classList.add('hidden');
+  }
+
+  calculate();
+}
+
+function getTotalValue() {
+  return assets.reduce((s, a) => s + ((a.price || 0) * a.shares), 0);
+}
+
+// ─── Price Fetching (via Yahoo Finance proxy) ─────────────
+async function fetchAllPrices() {
+  if (assets.length === 0) return;
+
+  const spinner = document.getElementById('fetch-spinner');
+  const icon = document.getElementById('fetch-icon');
+  spinner.classList.remove('hidden');
+  icon.classList.add('hidden');
+
+  await Promise.all(assets.map(a => fetchPrice(a)));
+
+  spinner.classList.add('hidden');
+  icon.classList.remove('hidden');
+
+  document.getElementById('current-date').textContent = new Date().toLocaleString('ko-KR');
+  renderAssets();
+}
+
+async function fetchPrice(asset) {
+  const ticker = asset.ticker;
+  // Use Yahoo Finance via a CORS-compatible approach
+  const endpoints = [
+    `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=1d`,
+    `https://query2.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=1d`,
+  ];
+
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, { mode: 'cors' });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const price = data?.chart?.result?.[0]?.meta?.regularMarketPrice;
+      if (price) {
+        asset.price = price;
+        asset.status = 'live';
+        return;
+      }
+    } catch (e) { /* try next */ }
+  }
+
+  // Fallback: prompt user
+  asset.status = 'error';
+  const manual = prompt(`${ticker} 주가를 자동으로 가져올 수 없습니다.\n현재가를 직접 입력하세요 (USD):`, asset.price || '');
+  if (manual && !isNaN(parseFloat(manual))) {
+    asset.price = parseFloat(manual);
+    asset.status = 'manual';
+  }
+}
+
+// ─── Calculation ─────────────────────────────────────────
+function calculate() {
+  const principal = parseFloat(document.getElementById('principal').value) || 0;
+  const annualReturn = parseFloat(document.getElementById('annual-return').value) / 100 || 0;
+  const months = parseFloat(document.getElementById('months-elapsed').value) || 0;
+  const currentTotal = parseFloat(document.getElementById('current-total').value) || getTotalValue();
+  const deviation = parseFloat(document.getElementById('deviation-threshold').value) || 20;
+
+  // Target Value (밸류) = principal × (1 + r)^(months/12)
+  const targetValue = principal * Math.pow(1 + annualReturn, months / 12);
+
+  // Current value: use input or calculated from assets
+  const calcFromAssets = getTotalValue();
+  const displayCurrent = calcFromAssets > 0 ? calcFromAssets : currentTotal;
+
+  const gap = displayCurrent - targetValue;
+  const gapPct = targetValue > 0 ? (gap / targetValue * 100) : 0;
+
+  // Update display
+  document.getElementById('res-target-value').textContent = '$' + targetValue.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+  document.getElementById('res-current-value').textContent = '$' + displayCurrent.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+
+  const gapEl = document.getElementById('res-value-gap');
+  const gapLabelEl = document.getElementById('res-gap-label');
+
+  if (gap >= 0) {
+    gapEl.textContent = '+$' + gap.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+    gapEl.className = 'big-value change-down';
+    gapLabelEl.textContent = `밸류 초과 (${gapPct.toFixed(1)}%)`;
+  } else {
+    gapEl.textContent = '-$' + Math.abs(gap).toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+    gapEl.className = 'big-value change-up';
+    gapLabelEl.textContent = `밸류 미달 (${Math.abs(gapPct).toFixed(1)}%)`;
+  }
+
+  // Progress
+  const pct = targetValue > 0 ? Math.min((displayCurrent / targetValue * 100), 200) : 0;
+  document.getElementById('value-progress-pct').textContent = pct.toFixed(1) + '%';
+  document.getElementById('value-progress-bar').style.width = Math.min(pct, 100) + '%';
+  document.getElementById('value-progress-label').textContent = '목표 밸류 대비 달성률';
+
+  // ETA
+  if (annualReturn > 0 && principal > 0 && displayCurrent > 0) {
+    // target months = log(target/current) / log(1+monthly_return) + months_elapsed
+    const monthlyR = Math.pow(1 + annualReturn, 1/12) - 1;
+    const futureTarget = principal; // just needs to grow from current at same rate? 
+    // Time for current to reach next round target
+    const etaMonths = Math.max(0, Math.log(targetValue / displayCurrent) / Math.log(1 + monthlyR));
+    if (isNaN(etaMonths) || !isFinite(etaMonths)) {
+      document.getElementById('eta-value').textContent = '이미 달성';
+    } else {
+      const y = Math.floor(etaMonths / 12);
+      const m = Math.round(etaMonths % 12);
+      document.getElementById('eta-value').textContent = y > 0 ? `${y}년 ${m}개월` : `${m}개월`;
+    }
+  } else {
+    document.getElementById('eta-value').textContent = '—';
+  }
+
+  // Rebalancing actions
+  renderRebalActions(displayCurrent, targetValue, annualReturn, months, deviation);
+
+  saveSettings();
+}
+
+function renderRebalActions(currentTotal, targetValue, annualReturn, months, deviationPct) {
+  const container = document.getElementById('rebal-actions');
+  const statusEl = document.getElementById('rebal-status');
+
+  if (assets.length === 0 || currentTotal === 0) {
+    container.innerHTML = '<div class="text-muted text-sm" style="text-align:center;padding:20px;">자산 정보를 입력하면 리밸런싱 지시가 표시됩니다.</div>';
+    return;
+  }
+
+  // Determine overall action: buy more or sell
+  const gap = currentTotal - targetValue;
+  const gapPctAbs = Math.abs(gap / targetValue * 100);
+  const needsRebal = gapPctAbs >= deviationPct;
+
+  let html = '';
+
+  if (!needsRebal) {
+    statusEl.innerHTML = '<div class="dot"></div> 관망 구간';
+    statusEl.className = 'price-status status-manual';
+    html = `
+      <div class="action-row action-hold">
+        <div>
+          <div class="action-label label-hold">✋ HOLD — 관망</div>
+          <div class="text-sm text-muted mt-8">현재 밸류와 평가액의 이격도가 <b>${gapPctAbs.toFixed(1)}%</b>로 기준(${deviationPct}%) 미만입니다.<br>아직 리밸런싱이 필요하지 않습니다.</div>
+        </div>
+      </div>`;
+  } else if (gap < 0) {
+    // Current < Target → 매수
+    statusEl.innerHTML = '<div class="dot"></div> 매수 구간';
+    statusEl.className = 'price-status status-live';
+    const buyAmount = Math.abs(gap);
+    html = `
+      <div class="action-row action-buy" style="margin-bottom:16px;">
+        <div>
+          <div class="action-label label-buy">🟢 전체 포트폴리오 매수 신호</div>
+          <div class="text-sm text-muted mt-8">총 <b>$${buyAmount.toLocaleString('en-US',{maximumFractionDigits:0})}</b> 추가 매수 (이격도 ${gapPctAbs.toFixed(1)}%)</div>
+        </div>
+      </div>`;
+
+    assets.forEach((a, i) => {
+      if (!a.price) return;
+      const targetAmt = buyAmount * (a.targetWeight / 100);
+      const shares = Math.floor(targetAmt / a.price);
+      const cost = shares * a.price;
+      if (shares === 0) {
+        html += `
+          <div class="action-row action-hold">
+            <div class="flex-between" style="width:100%;">
+              <div><span class="ticker-badge">${a.ticker}</span> <span class="action-label label-hold" style="margin-left:8px;">수량 부족</span></div>
+              <div class="text-sm text-faint">$${(targetAmt).toFixed(0)} 필요 / 1주 $${a.price.toFixed(2)}</div>
+            </div>
+          </div>`;
+      } else {
+        html += `
+          <div class="action-row action-buy">
+            <div class="flex-between" style="width:100%;">
+              <div>
+                <span class="ticker-badge">${a.ticker}</span>
+                <span class="action-label label-buy" style="margin-left:8px;">매수</span>
+                <span class="mono" style="margin-left:12px;font-size:15px;color:var(--accent);font-weight:600;">${shares}주</span>
+              </div>
+              <div class="text-right">
+                <div class="mono text-sm">$${cost.toLocaleString('en-US',{maximumFractionDigits:0})}</div>
+                <div class="text-xs text-faint">@$${a.price.toFixed(2)} × ${shares}주</div>
+              </div>
+            </div>
+          </div>`;
+      }
+    });
+
+  } else {
+    // Current > Target → 매도
+    statusEl.innerHTML = '<div class="dot"></div> 매도 구간';
+    statusEl.className = 'price-status status-error';
+    const sellAmount = gap;
+    html = `
+      <div class="action-row action-sell" style="margin-bottom:16px;">
+        <div>
+          <div class="action-label label-sell">🔴 전체 포트폴리오 매도 신호</div>
+          <div class="text-sm text-muted mt-8">총 <b>$${sellAmount.toLocaleString('en-US',{maximumFractionDigits:0})}</b> 매도 (이격도 ${gapPctAbs.toFixed(1)}%)</div>
+        </div>
+      </div>`;
+
+    assets.forEach((a, i) => {
+      if (!a.price) return;
+      const sellAmt = sellAmount * (a.targetWeight / 100);
+      const shares = Math.floor(sellAmt / a.price);
+      const proceeds = shares * a.price;
+      if (shares === 0) {
+        html += `
+          <div class="action-row action-hold">
+            <div class="flex-between" style="width:100%;">
+              <div><span class="ticker-badge">${a.ticker}</span> <span class="action-label label-hold" style="margin-left:8px;">소량 / 홀드</span></div>
+              <div class="text-sm text-faint">$${(sellAmt).toFixed(0)} 해당분 없음</div>
+            </div>
+          </div>`;
+      } else {
+        html += `
+          <div class="action-row action-sell">
+            <div class="flex-between" style="width:100%;">
+              <div>
+                <span class="ticker-badge">${a.ticker}</span>
+                <span class="action-label label-sell" style="margin-left:8px;">매도</span>
+                <span class="mono" style="margin-left:12px;font-size:15px;color:var(--danger);font-weight:600;">${shares}주</span>
+              </div>
+              <div class="text-right">
+                <div class="mono text-sm">$${proceeds.toLocaleString('en-US',{maximumFractionDigits:0})}</div>
+                <div class="text-xs text-faint">@$${a.price.toFixed(2)} × ${shares}주</div>
+              </div>
+            </div>
+          </div>`;
+      }
+    });
+  }
+
+  // Per-asset rebalancing (weight deviation)
+  const assetGaps = assets.filter(a => a.price).map(a => {
+    const val = a.price * a.shares;
+    const current = currentTotal > 0 ? val / currentTotal * 100 : 0;
+    const diff = current - a.targetWeight;
+    return { ...a, diff };
+  }).filter(a => Math.abs(a.diff) >= 3);
+
+  if (assetGaps.length > 0) {
+    html += `<div class="section-divider"></div><div class="card-title">📐 개별 자산 비중 조정</div>`;
+    assetGaps.forEach(a => {
+      const dir = a.diff > 0 ? '매도' : '매수';
+      const cls = a.diff > 0 ? 'action-sell' : 'action-buy';
+      const lcls = a.diff > 0 ? 'label-sell' : 'label-buy';
+      html += `
+        <div class="action-row ${cls}">
+          <div class="flex-between" style="width:100%;">
+            <div><span class="ticker-badge">${a.ticker}</span> <span class="action-label ${lcls}" style="margin-left:8px;">${dir}</span></div>
+            <div class="text-xs text-muted">비중 차이 ${a.diff > 0 ? '+' : ''}${a.diff.toFixed(1)}%</div>
+          </div>
+        </div>`;
+    });
+  }
+
+  container.innerHTML = html;
+}
+
+// ─── Log ─────────────────────────────────────────────────
+function saveLog() {
+  const principal = parseFloat(document.getElementById('principal').value) || 0;
+  const annualReturn = parseFloat(document.getElementById('annual-return').value) || 0;
+  const months = parseFloat(document.getElementById('months-elapsed').value) || 0;
+  const targetValue = principal * Math.pow(1 + annualReturn / 100, months / 12);
+  const currentTotal = getTotalValue();
+
+  logs.unshift({
+    date: new Date().toLocaleString('ko-KR'),
+    targetValue,
+    currentTotal,
+    gap: currentTotal - targetValue,
+    assets: assets.map(a => ({ ticker: a.ticker, shares: a.shares, price: a.price })),
+  });
+
+  if (logs.length > 20) logs.pop();
+  localStorage.setItem('vr_logs', JSON.stringify(logs));
+  renderLogs();
+}
+
+function renderLogs() {
+  const el = document.getElementById('log-list');
+  if (logs.length === 0) {
+    el.innerHTML = '<div class="text-faint text-sm" style="text-align:center;padding:20px;">저장된 기록이 없습니다.</div>';
+    return;
+  }
+
+  el.innerHTML = logs.map((l, i) => `
+    <div class="action-row ${l.gap >= 0 ? 'action-sell' : 'action-buy'}" style="margin-bottom:8px;">
+      <div class="flex-between" style="width:100%;">
+        <div>
+          <div class="text-xs text-faint">${l.date}</div>
+          <div class="mono text-sm mt-8">평가액 $${l.currentTotal.toLocaleString('en-US',{maximumFractionDigits:0})} / 밸류 $${l.targetValue.toLocaleString('en-US',{maximumFractionDigits:0})}</div>
+        </div>
+        <div class="text-right">
+          <div class="mono text-sm ${l.gap >= 0 ? 'change-down' : 'change-up'}">${l.gap >= 0 ? '+' : ''}$${l.gap.toLocaleString('en-US',{maximumFractionDigits:0})}</div>
+          <button class="btn btn-danger" style="margin-top:4px;" onclick="deleteLog(${i})">삭제</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function deleteLog(i) {
+  logs.splice(i, 1);
+  localStorage.setItem('vr_logs', JSON.stringify(logs));
+  renderLogs();
+}
+
+// ─── Persist ─────────────────────────────────────────────
+function saveAssets() {
+  localStorage.setItem('vr_assets', JSON.stringify(assets));
+}
+
+function saveSettings() {
+  localStorage.setItem('vr_settings', JSON.stringify({
+    principal: document.getElementById('principal').value,
+    annualReturn: document.getElementById('annual-return').value,
+    months: document.getElementById('months-elapsed').value,
+    currentTotal: document.getElementById('current-total').value,
+    monthlyAdd: document.getElementById('monthly-add').value,
+    deviation: document.getElementById('deviation-threshold').value,
+  }));
+}
+
+// ─── Start ───────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
